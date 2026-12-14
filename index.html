@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Oráculo del Dado Dual • Phantom Vault (Prototipo)</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      background-color: #181828;
+      color: #FFFFFF;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100dvh;
+      overflow: hidden;
+    }
+
+    #app {
+      position: relative;
+      width: 100%;
+      max-width: 440px;
+      height: 100dvh;
+      max-height: 820px;
+      background: radial-gradient(circle at 50% 35%, #2a234d 0%, #181828 85%);
+      border-left: 2px solid #2e2a4a;
+      border-right: 2px solid #2e2a4a;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 16px;
+      box-shadow: 0 0 40px rgba(123, 97, 255, 0.35);
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pill {
+      background: rgba(24, 24, 40, 0.9);
+      border: 2.5px solid #100e1c;
+      box-shadow: 0 3px 0 #100e1c, inset 0 0 0 1.5px #7B61FF;
+      border-radius: 14px;
+      padding: 6px 12px;
+      font-weight: 800;
+      font-size: 14px;
+    }
+
+    .pill span {
+      color: #00F0B5;
+      font-size: 17px;
+    }
+
+    .stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 14px;
+    }
+
+    .status-banner {
+      background: #221f38;
+      border: 2px solid #7B61FF;
+      border-radius: 99px;
+      padding: 5px 16px;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      color: #e2defc;
+    }
+
+    canvas#diceCanvas {
+      width: 240px;
+      height: 240px;
+      display: block;
+    }
+
+    /* Visualizador de las 6 caras actuales del dado */
+    .faces-strip {
+      display: flex;
+      gap: 8px;
+      background: rgba(16, 14, 28, 0.65);
+      padding: 8px 12px;
+      border-radius: 16px;
+      border: 2px solid #353059;
+    }
+
+    .face-pip {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      border: 2px solid #100e1c;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 15px;
+      transition: transform 0.2s, background 0.2s;
+    }
+
+    .face-pip.angel {
+      background: linear-gradient(135deg, #e0fff7, #00F0B5);
+      color: #100e1c;
+      box-shadow: 0 0 10px rgba(0, 240, 181, 0.45);
+    }
+
+    .face-pip.demon {
+      background: linear-gradient(135deg, #4a081c, #9d174d);
+      color: #ffccd5;
+      border-color: #ff4d6d;
+    }
+
+    /* Barra de habilidad (Timing) */
+    .skill-box {
+      width: 100%;
+      background: #221f38;
+      border: 3px solid #100e1c;
+      border-radius: 18px;
+      padding: 12px;
+      box-shadow: 0 5px 0 #100e1c;
+    }
+
+    .skill-label {
+      font-size: 12px;
+      font-weight: 800;
+      color: #c5c0e8;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+    }
+
+    .meter-track {
+      position: relative;
+      width: 100%;
+      height: 26px;
+      background: #3a1226;
+      border: 2.5px solid #100e1c;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .zone-mid {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 25%;
+      width: 50%;
+      background: #7B61FF;
+    }
+
+    .zone-perfect {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 41%;
+      width: 18%;
+      background: #00F0B5;
+      box-shadow: 0 0 12px #00F0B5;
+    }
+
+    .cursor {
+      position: absolute;
+      top: -2px;
+      bottom: -2px;
+      width: 8px;
+      background: #FFFFFF;
+      border: 2px solid #100e1c;
+      border-radius: 4px;
+      left: 0%;
+      transform: translateX(-50%);
+    }
+
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 14px;
+      border-radius: 16px;
+      border: 3px solid #100e1c;
+      box-shadow: 0 5px 0 #100e1c;
+      font-size: 16px;
+      font-weight: 900;
+      cursor: pointer;
+      transition: transform 0.1s;
+    }
+
+    .btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #100e1c;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-mint {
+      background: #00F0B5;
+      color: #181828;
+    }
+
+    .btn-purple {
+      background: #7B61FF;
+      color: #FFFFFF;
+    }
+
+    .btn-gold {
+      background: #F2C94C;
+      color: #181828;
+    }
+
+    .row-btns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    /* Pantalla de bloqueo secreto opcional */
+    #lockScreen {
+      position: absolute;
+      inset: 0;
+      background: rgba(24, 24, 40, 0.96);
+      z-index: 30;
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 24px;
+      text-align: center;
+      gap: 14px;
+    }
+
+    #lockScreen.active {
+      display: flex;
+    }
+
+    input.secret-input {
+      background: #221f38;
+      border: 3px solid #7B61FF;
+      color: #00F0B5;
+      font-size: 18px;
+      font-weight: 900;
+      text-align: center;
+      padding: 12px;
+      border-radius: 14px;
+      width: 100%;
+      max-width: 260px;
+      text-transform: uppercase;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- Pantalla de Portal Sellado (se activa cambiando GAME_LOCKED = true) -->
+    <div id="lockScreen">
+      <div style="font-size: 42px;">🔒★</div>
+      <h2>Reliquia Sellada</h2>
+      <p style="font-size: 14px; color: #c5c0e8;">Ingresa la clave secreta de Phantom Vault para despertar al Dado Rúnico:</p>
+      <input type="text" id="secretInput" class="secret-input" placeholder="CLAVE SECRETA">
+      <button class="btn btn-mint" style="max-width: 260px;" id="btnUnlock">Desbloquear Portal</button>
+      <p id="lockError" style="color: #ff4d6d; font-size: 13px; font-weight: 700;"></p>
+    </div>
+
+    <div class="top-bar">
+      <div class="pill">Botín: <span id="potDisplay">0</span> ★</div>
+      <div class="pill">Grietas: <span id="strikesDisplay">🖤🖤🖤</span></div>
+    </div>
+
+    <div class="stage">
+      <div class="status-banner" id="statusBanner">Ronda 1 • Detén el pulso para purificar caras</div>
+
+      <canvas id="diceCanvas" width="480" height="480"></canvas>
+
+      <div>
+        <div style="font-size: 11px; color: #a9a4c9; font-weight: 700; margin-bottom: 5px; text-transform: uppercase;">
+          Probabilidad actual del Dado (6 Caras)
+        </div>
+        <div class="faces-strip" id="facesStrip"></div>
+      </div>
+
+      <div class="skill-box">
+        <div class="skill-label" id="skillLabel">Toca "CANALIZAR" en la zona menta (★)</div>
+        <div class="meter-track">
+          <div class="zone-mid"></div>
+          <div class="zone-perfect"></div>
+          <div class="cursor" id="meterCursor"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls" id="controlsArea">
+      <button class="btn btn-mint" id="btnAction">★ CANALIZAR ENERGÍA ★</button>
+    </div>
+  </div>
+
+  <script>
+    /* CONFIGURACIÓN DE ACCESO SECRETO */
+    const GAME_LOCKED = false; /* Cambia a true cuando quieras ocultarlo con clave */
+    const SECRET_PASS = "PHANTOM7";
+
+    const urlParams = new URLSearchParams(window.location.search);
+    if (GAME_LOCKED && urlParams.get("key") !== SECRET_PASS) {
+      document.getElementById("lockScreen").classList.add("active");
+    }
+
+    document.getElementById("btnUnlock").addEventListener("click", () => {
+      const val = document.getElementById("secretInput").value.trim().toUpperCase();
+      if (val === SECRET_PASS) {
+        document.getElementById("lockScreen").classList.remove("active");
+      } else {
+        document.getElementById("lockError").innerText = "Clave incorrecta. Revisa la página de Phantom Vault.";
+      }
+    });
+
+    /* ESTADO DEL JUEGO */
+    const canvas = document.getElementById("diceCanvas");
+    const ctx = canvas.getContext("2d");
+
+    let phase = "AIM"; /* AIM | ROLLING | RESULT | DECISION | GAMEOVER */
+    let diceState = "NEUTRAL"; /* NEUTRAL | ANGEL | DEMON */
+    let round = 1;
+    let pot = 0;
+    let strikes = 0;
+    let faces = ["angel", "angel", "angel", "demon", "demon", "demon"];
+    let cursorPos = 0;
+    let cursorDir = 1;
+    let rollTimer = 0;
+    let animTime = 0;
+    let lastTime = 0;
+
+    function resetRoundFaces() {
+      /* Cada ronda adicional empieza con 1 cara demoníaca extra por defecto */
+      const baseDemons = Math.min(5, 2 + round);
+      faces = [];
+      for (let i = 0; i < 6; i++) {
+        faces.push(i < (6 - baseDemons) ? "angel" : "demon");
+      }
+      renderFacesStrip();
+    }
+
+    function renderFacesStrip() {
+      const strip = document.getElementById("facesStrip");
+      strip.innerHTML = "";
+      faces.forEach((f) => {
+        const div = document.createElement("div");
+        div.className = "face-pip " + f;
+        div.innerText = f === "angel" ? "★" : "🔥";
+        strip.appendChild(div);
+      });
+    }
+
+    function updateTopHUD() {
+      document.getElementById("potDisplay").innerText = pot;
+      let s = "";
+      for (let i = 0; i < 3; i++) {
+        s += i < strikes ? "🔥" : "🖤";
+      }
+      document.getElementById("strikesDisplay").innerText = s;
+    }
+
+    function modifyFaces(deltaAngel) {
+      if (deltaAngel > 0) {
+        for (let k = 0; k < deltaAngel; k++) {
+          const idx = faces.indexOf("demon");
+          if (idx !== -1) faces[idx] = "angel";
+        }
+      } else {
+        for (let k = 0; k < Math.abs(deltaAngel); k++) {
+          const idx = faces.indexOf("angel");
+          if (idx !== -1) faces[idx] = "demon";
+        }
+      }
+      renderFacesStrip();
+    }
+
+    function startNewGame() {
+      round = 1;
+      pot = 0;
+      strikes = 0;
+      diceState = "NEUTRAL";
+      phase = "AIM";
+      cursorPos = 0;
+      resetRoundFaces();
+      updateTopHUD();
+      setMainButton("★ CANALIZAR ENERGÍA ★", "btn-mint", handleChannelClick);
+      document.getElementById("statusBanner").innerText = `Ronda ${round} • Detén el pulso en la zona menta`;
+    }
+
+    function setMainButton(text, styleClass, handler) {
+      const area = document.getElementById("controlsArea");
+      area.innerHTML = "";
+      const btn = document.createElement("button");
+      btn.className = "btn " + styleClass;
+      btn.innerText = text;
+      btn.addEventListener("click", handler);
+      area.appendChild(btn);
+    }
+
+    function handleChannelClick() {
+      if (phase !== "AIM") return;
+
+      /* Evaluar precisión en la barra (centro perfecto: 41% a 59%, zona media: 25% a 75%) */
+      if (cursorPos >= 41 && cursorPos <= 59) {
+        modifyFaces(2);
+        document.getElementById("statusBanner").innerText = "¡PULSO PERFECTO! +2 Caras Angelicales ★";
+      } else if (cursorPos >= 25 && cursorPos <= 75) {
+        modifyFaces(1);
+        document.getElementById("statusBanner").innerText = "¡Buen pulso! +1 Cara Angelical";
+      } else {
+        modifyFaces(-1);
+        document.getElementById("statusBanner").innerText = "¡Pulso inestable! +1 Cara Demoníaca 🔥";
+      }
+
+      phase = "ROLLING";
+      diceState = "NEUTRAL";
+      rollTimer = 1.1;
+      document.getElementById("controlsArea").innerHTML = `<button class="btn btn-purple" disabled>Lanzando Dado Rúnico...</button>`;
+    }
+
+    function resolveRoll() {
+      const pick = faces[Math.floor(Math.random() * faces.length)];
+      if (pick === "angel") {
+        diceState = "ANGEL";
+        const reward = round * 500;
+        pot += reward;
+        updateTopHUD();
+        document.getElementById("statusBanner").innerText = `¡DADO ANGELICAL! +${reward} pts ★`;
+        showDecisionButtons();
+      } else {
+        diceState = "DEMON";
+        strikes++;
+        updateTopHUD();
+        if (strikes >= 3) {
+          pot = 0;
+          updateTopHUD();
+          phase = "GAMEOVER";
+          document.getElementById("statusBanner").innerText = "💥 ¡3 GRIETAS! El Dado Demoníaco consumió el botín";
+          setMainButton("↻ Intentar de Nuevo", "btn-mint", startNewGame);
+        } else {
+          document.getElementById("statusBanner").innerText = `🔥 ¡DADO DEMONÍACO! Grieta ${strikes}/3 (Botín en riesgo)`;
+          showDecisionButtons();
+        }
+      }
+    }
+
+    function showDecisionButtons() {
+      phase = "DECISION";
+      const area = document.getElementById("controlsArea");
+      area.innerHTML = `
+        <div class="row-btns">
+          <button class="btn btn-gold" id="btnCashOut">💰 Asegurar (${pot})</button>
+          <button class="btn btn-purple" id="btnPush">🔥 Arriesgar R${round + 1}</button>
+        </div>
+      `;
+      document.getElementById("btnCashOut").addEventListener("click", () => {
+        phase = "GAMEOVER";
+        document.getElementById("statusBanner").innerText = `★ ¡BOTÍN ASEGURADO: ${pot} PTS! ★`;
+        setMainButton("↻ Jugar Otra Vez", "btn-mint", startNewGame);
+      });
+      document.getElementById("btnPush").addEventListener("click", () => {
+        round++;
+        diceState = "NEUTRAL";
+        phase = "AIM";
+        resetRoundFaces();
+        document.getElementById("statusBanner").innerText = `Ronda ${round} • Velocidad aumentada`;
+        setMainButton("★ CANALIZAR ENERGÍA ★", "btn-mint", handleChannelClick);
+      });
+    }
+
+    /* DIBUJO VECTORIAL DE LOS 3 ESTADOS DEL DADO (PARA TESTEO) */
+    function drawDice() {
+      ctx.clearRect(0, 0, 480, 480);
+      const bob = Math.sin(animTime * 4) * 10;
+      const shake = phase === "ROLLING" ? Math.sin(animTime * 48) * 14 : 0;
+      const rot = phase === "ROLLING" ? Math.sin(animTime * 22) * 0.28 : 0;
+
+      ctx.save();
+      ctx.translate(240 + shake, 245 + bob);
+      ctx.rotate(rot);
+
+      /* Aura según estado */
+      if (diceState === "ANGEL") {
+        const g = ctx.createRadialGradient(0, 0, 30, 0, 0, 180);
+        g.addColorStop(0, "rgba(0, 240, 181, 0.5)");
+        g.addColorStop(1, "rgba(0, 240, 181, 0)");
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(0, 0, 180, 0, Math.PI * 2);
+        ctx.fill();
+
+        /* Alas blancas */
+        drawWing(-92, -10, false);
+        drawWing(92, -10, true);
+
+        /* Aureola dorada */
+        ctx.strokeStyle = "#100e1c";
+        ctx.lineWidth = 8;
+        ctx.beginPath();
+        ctx.ellipse(0, -125, 58, 16, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = "#F2C94C";
+        ctx.lineWidth = 4;
+        ctx.stroke();
+      } else if (diceState === "DEMON") {
+        const g = ctx.createRadialGradient(0, 0, 30, 0, 0, 180);
+        g.addColorStop(0, "rgba(255, 77, 109, 0.45)");
+        g.addColorStop(1, "rgba(255, 77, 109, 0)");
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(0, 0, 180, 0, Math.PI * 2);
+        ctx.fill();
+
+        /* Cuernos */
+        drawHorn(-55, -82, false);
+        drawHorn(55, -82, true);
+      }
+
+      /* Cuerpo principal del cubo */
+      const size = 164;
+      ctx.fillStyle = diceState === "ANGEL" ? "#e6fff8" : (diceState === "DEMON" ? "#3b1236" : "#8b72be");
+      ctx.strokeStyle = "#100e1c";
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.roundRect(-size / 2, -size / 2, size, size, 28);
+      ctx.fill();
+      ctx.stroke();
+
+      /* Detalles internos según estado */
+      if (diceState === "NEUTRAL") {
+        /* Solo espiral rúnica sin rostro */
+        drawSpiral(0, 0, 46, "#d8c7ff", 6);
+      } else if (diceState === "ANGEL") {
+        /* Rostro feliz + estrellas */
+        drawHappyFace();
+        drawStar(-52, -48, 12, "#F2C94C");
+        drawStar(54, 46, 12, "#00F0B5");
+      } else if (diceState === "DEMON") {
+        /* Grietas carmesí + rostro travieso */
+        ctx.strokeStyle = "#ff4d6d";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(-78, -40); ctx.lineTo(-42, -22); ctx.lineTo(-55, 5);
+        ctx.moveTo(78, 30); ctx.lineTo(44, 15); ctx.lineTo(58, -12);
+        ctx.stroke();
+        drawDemonFace();
+      }
+
+      ctx.restore();
+    }
+
+    function drawSpiral(cx, cy, maxR, color, lw) {
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = lw;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      for (let a = 0; a < Math.PI * 3.5; a += 0.2) {
+        const r = (a / (Math.PI * 3.5)) * maxR;
+        const x = cx + Math.cos(a) * r;
+        const y = cy + Math.sin(a) * r;
+        if (a === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawWing(x, y, flip) {
+      ctx.save();
+      ctx.translate(x, y);
+      if (flip) ctx.scale(-1, 1);
+      ctx.fillStyle = "#FFFFFF";
+      ctx.strokeStyle = "#100e1c";
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(0, 10);
+      ctx.quadraticCurveTo(-55, -45, -70, -10);
+      ctx.quadraticCurveTo(-45, 5, -58, 22);
+      ctx.quadraticCurveTo(-25, 25, 0, 32);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawHorn(x, y, flip) {
+      ctx.save();
+      ctx.translate(x, y);
+      if (flip) ctx.scale(-1, 1);
+      ctx.fillStyle = "#ff4d6d";
+      ctx.strokeStyle = "#100e1c";
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(-14, 15);
+      ctx.quadraticCurveTo(-28, -28, -5, -42);
+      ctx.quadraticCurveTo(2, -12, 16, 12);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawHappyFace() {
+      ctx.strokeStyle = "#100e1c";
+      ctx.lineWidth = 6;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.arc(-30, -4, 12, Math.PI, 0);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(30, -4, 12, Math.PI, 0);
+      ctx.stroke();
+
+      ctx.fillStyle = "#100e1c";
+      ctx.beginPath();
+      ctx.arc(0, 14, 16, 0, Math.PI);
+      ctx.fill();
+    }
+
+    function drawDemonFace() {
+      ctx.fillStyle = "#ffccd5";
+      ctx.beginPath();
+      ctx.arc(-28, 2, 10, 0, Math.PI * 2);
+      ctx.arc(28, 2, 10, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = "#100e1c";
+      ctx.lineWidth = 6;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(-44, -14); ctx.lineTo(-16, -4);
+      ctx.moveTo(44, -14); ctx.lineTo(16, -4);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(0, 22, 16, 0.1 * Math.PI, 0.9 * Math.PI);
+      ctx.stroke();
+    }
+
+    function drawStar(cx, cy, r, color) {
+      ctx.save();
+      ctx.fillStyle = color;
+      ctx.strokeStyle = "#100e1c";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (let i = 0; i < 5; i++) {
+        const a1 = (i * 72 - 90) * Math.PI / 180;
+        const a2 = (i * 72 - 54) * Math.PI / 180;
+        if (i === 0) ctx.moveTo(cx + Math.cos(a1) * r, cy + Math.sin(a1) * r);
+        else ctx.lineTo(cx + Math.cos(a1) * r, cy + Math.sin(a1) * r);
+        ctx.lineTo(cx + Math.cos(a2) * (r * 0.45), cy + Math.sin(a2) * (r * 0.45));
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function loop(ts) {
+      if (!lastTime) lastTime = ts;
+      const dt = Math.min((ts - lastTime) / 1000, 0.1);
+      lastTime = ts;
+      animTime += dt;
+
+      if (phase === "AIM") {
+        const speed = 115 + (round - 1) * 42;
+        cursorPos += cursorDir * speed * dt;
+        if (cursorPos >= 100) { cursorPos = 100; cursorDir = -1; }
+        if (cursorPos <= 0) { cursorPos = 0; cursorDir = 1; }
+        document.getElementById("meterCursor").style.left = cursorPos + "%";
+      } else if (phase === "ROLLING") {
+        rollTimer -= dt;
+        if (rollTimer <= 0) {
+          resolveRoll();
+        }
+      }
+
+      drawDice();
+      requestAnimationFrame(loop);
+    }
+
+    startNewGame();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
